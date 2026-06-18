@@ -127,8 +127,28 @@ def _apply_live_snapshot(
     dashboard: dict[str, Any], live_snapshot: dict[str, Any], now: datetime
 ) -> None:
     providers = live_snapshot.get("providers") or {}
+    provider_status = {
+        provider: (providers.get(provider) or {}).get("status", "missing")
+        for provider in dashboard["providers"]
+    }
+    live_providers = [
+        provider for provider, status in provider_status.items() if status == "live"
+    ]
+    dashboard["providerStatus"] = provider_status
+    dashboard["liveProviders"] = live_providers
+    dashboard["extraCredits"] = []
+
     codex = providers.get("Codex") or {}
     if codex.get("status") != "live":
+        dashboard["dataMode"] = "HAWK collector not connected"
+        dashboard["isLiveData"] = False
+        dashboard["lastUpdated"] = now.strftime("%Y-%m-%d %H:%M:%S %Z")
+        dashboard["dataFreshness"] = (
+            "Collector draait op HAWK, maar HAWK heeft nog geen verbonden "
+            "Codex/Claude provider-state. Geen voorbeeldverbruik wordt als echt getoond."
+        )
+        dashboard["rateLimits"] = {}
+        dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
         return
 
     primary = codex.get("primary") or {}
@@ -136,20 +156,20 @@ def _apply_live_snapshot(
     primary_used = _number(primary.get("usedPercent"))
     weekly_used = _number(secondary.get("usedPercent"))
     if primary_used is None and weekly_used is None:
+        dashboard["dataMode"] = "HAWK collector not connected"
+        dashboard["isLiveData"] = False
+        dashboard["dataFreshness"] = "HAWK vond Codex provider-state, maar zonder bruikbare rate-limit percentages."
+        dashboard["rateLimits"] = {}
+        dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
         return
 
-    dashboard["dataMode"] = "Live local app data"
+    dashboard["dataMode"] = "Live HAWK data"
     dashboard["isLiveData"] = True
     dashboard["lastUpdated"] = _format_observed_at(codex.get("observedAt"), now)
     dashboard["dataFreshness"] = (
-        "Codex wordt door HAWK opgehaald uit lokale Codex Desktop logs op je Mac. "
+        "Codex wordt op HAWK uit HAWK provider-state gelezen. "
         "Claude live collector is nog niet aangesloten."
     )
-    dashboard["liveProviders"] = ["Codex"]
-    dashboard["providerStatus"] = {
-        "Codex": "live",
-        "Claude": (providers.get("Claude") or {}).get("status", "missing"),
-    }
     dashboard["rateLimits"] = {
         "Codex": {
             "primaryUsedPercent": primary_used,
@@ -164,6 +184,7 @@ def _apply_live_snapshot(
             "observedAt": codex.get("observedAt"),
         }
     }
+    dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
     if weekly_used is not None:
         dashboard["totals"]["Codex"] = weekly_used
         dashboard["weeklyLimits"]["Codex"] = 100.0
@@ -172,7 +193,6 @@ def _apply_live_snapshot(
     if weekly_used is not None:
         dashboard["remainingPercent"]["Codex"] = max(0.0, 100.0 - weekly_used)
         dashboard["remainingCredits"]["Codex"] = max(0.0, 100.0 - weekly_used)
-
 
 def _number(value: object) -> float | None:
     if value is None:

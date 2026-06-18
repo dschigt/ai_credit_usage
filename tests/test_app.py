@@ -49,6 +49,31 @@ def test_snapshot_does_not_show_future_hours(tmp_path, monkeypatch):
         assert row_hour <= current_hour
 
 
+def test_snapshot_with_hawk_snapshot_without_provider_data(tmp_path, monkeypatch):
+    live_file = tmp_path / "live_usage_snapshot.json"
+    live_file.write_text(
+        """
+        {
+          "schemaVersion": 1,
+          "providers": {
+            "Codex": {"status": "missing"},
+            "Claude": {"status": "missing"}
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(usage_service, "LIVE_SNAPSHOT_PATH", live_file)
+
+    snapshot = dashboard_snapshot()
+
+    assert snapshot["dataMode"] == "HAWK collector not connected"
+    assert snapshot["isLiveData"] is False
+    assert snapshot["providerStatus"] == {"Codex": "missing", "Claude": "missing"}
+    assert snapshot["rateLimits"] == {}
+    assert snapshot["series"] == {"hourly": [], "daily": [], "weekly": []}
+
+
 def test_snapshot_uses_live_codex_file(tmp_path, monkeypatch):
     live_file = tmp_path / "live_usage_snapshot.json"
     live_file.write_text(
@@ -81,7 +106,7 @@ def test_snapshot_uses_live_codex_file(tmp_path, monkeypatch):
     snapshot = dashboard_snapshot()
 
     assert snapshot["isLiveData"] is True
-    assert snapshot["dataMode"] == "Live local app data"
+    assert snapshot["dataMode"] == "Live HAWK data"
     assert snapshot["rateLimits"]["Codex"]["primaryUsedPercent"] == 35.0
     assert snapshot["rateLimits"]["Codex"]["secondaryUsedPercent"] == 5.0
 
