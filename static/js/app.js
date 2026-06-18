@@ -60,75 +60,61 @@ function renderMetrics(snapshot) {
   if (!metrics) {
     return;
   }
-  const remainingCards = Object.entries(snapshot.remainingCredits).map(([provider, amount]) => {
-    const rateLimit = snapshot.rateLimits && snapshot.rateLimits[provider];
-    if (rateLimit) {
-      return liveRateLimitCard(provider, rateLimit);
-    }
-    if (!providerIsLive(snapshot, provider)) {
-      return missingProviderCard(provider, "remaining usage");
-    }
-    const percent = Number(snapshot.remainingPercent[provider] || 0);
-    return `
-      <article class="metric">
-        <span>${provider}</span>
-        <strong>${Number(amount).toFixed(1)}</strong>
-        <small>${snapshot.isLiveData ? "remaining credits" : "example remaining credits"}</small>
-        <div class="metric-footer">
-          <b>${snapshot.isLiveData ? "" : "Example · "}${percent.toFixed(1)}% available</b>
-          <div class="percent-track"><i style="width:${Math.min(100, percent)}%"></i></div>
-        </div>
-      </article>
-    `;
-  });
-  const usageCards = Object.entries(snapshot.totals).map(([provider, total]) => {
-    if (!providerIsLive(snapshot, provider)) {
-      return missingProviderCard(provider, "weekly usage");
-    }
-    return `
-      <article class="metric">
-        <span>${provider}</span>
-        <strong>${Number(total).toFixed(1)}%</strong>
-        <small>real used this week</small>
-        <div class="metric-footer">
-          <b>${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
-          <div class="percent-track"><i style="width:${Math.min(100, weeklyUsagePercent(snapshot, provider, total))}%"></i></div>
-          <em>${formatNumber(total)} / ${formatNumber(snapshot.weeklyLimits[provider])} percent max</em>
-        </div>
-      </article>
-    `;
-  });
-  metrics.innerHTML = [...remainingCards, ...usageCards].join("");
+  metrics.innerHTML = (snapshot.providers || Object.keys(snapshot.remainingCredits || {}))
+    .map((provider) => {
+      const rateLimit = snapshot.rateLimits && snapshot.rateLimits[provider];
+      return rateLimit ? liveProviderCard(provider, rateLimit) : missingProviderCard(provider);
+    })
+    .join("");
 }
 
-function liveRateLimitCard(provider, rateLimit) {
-  const weeklyUsed = Number(rateLimit.secondaryUsedPercent || 0);
-  const weeklyRemaining = Number(rateLimit.secondaryRemainingPercent || 0);
-  const primaryUsed = Number(rateLimit.primaryUsedPercent || 0);
+function liveProviderCard(provider, rateLimit) {
+  const weeklyUsed = numberOrNull(rateLimit.secondaryUsedPercent);
+  const weeklyRemaining = numberOrNull(rateLimit.secondaryRemainingPercent);
+  const primaryUsed = numberOrNull(rateLimit.primaryUsedPercent);
+  const primaryRemaining = numberOrNull(rateLimit.primaryRemainingPercent);
   const windowHours = Number(rateLimit.primaryWindowMinutes || 0) / 60;
+  const observed = formatObserved(rateLimit.observedAt);
   return `
-    <article class="metric live-metric">
+    <article class="metric live-metric provider-card">
       <span>${provider}</span>
-      <strong>${weeklyUsed.toFixed(1)}%</strong>
-      <small>real weekly usage · ${weeklyRemaining.toFixed(1)}% remaining</small>
+      <strong>${weeklyUsed === null ? "Live" : `${weeklyUsed.toFixed(1)}%`}</strong>
+      <small>weekly used${weeklyRemaining === null ? "" : ` · ${weeklyRemaining.toFixed(1)}% remaining`}</small>
+      <div class="limit-rows">
+        ${limitRow("Current 5h window", primaryUsed, primaryRemaining)}
+        ${limitRow("Weekly window", weeklyUsed, weeklyRemaining)}
+      </div>
       <div class="metric-footer">
-        <b>${primaryUsed.toFixed(1)}% used in ${windowHours.toFixed(0)}h window</b>
-        <div class="percent-track"><i style="width:${Math.min(100, weeklyUsed)}%"></i></div>
-        <em>Plan ${rateLimit.planType || "unknown"} · observed ${rateLimit.observedAt || "unknown"}</em>
+        <em>${provider === "Claude" ? "Claude statusline" : "Codex state"} · ${observed}</em>
       </div>
     </article>
   `;
 }
 
-function missingProviderCard(provider, metricName) {
+function limitRow(label, used, remaining) {
+  const width = used === null ? 0 : Math.min(100, used);
+  const usedText = used === null ? "unknown" : `${used.toFixed(1)}% used`;
+  const remainingText = remaining === null ? "" : ` · ${remaining.toFixed(1)}% left`;
   return `
-    <article class="metric missing-metric">
+    <div class="limit-row">
+      <div>
+        <b>${label}</b>
+        <small>${usedText}${remainingText}</small>
+      </div>
+      <div class="percent-track"><i style="width:${width}%"></i></div>
+    </div>
+  `;
+}
+
+function missingProviderCard(provider) {
+  return `
+    <article class="metric missing-metric provider-card">
       <span>${provider}</span>
       <strong>Not connected</strong>
-      <small>${metricName} source missing</small>
+      <small>no live provider-state on HAWK yet</small>
       <div class="metric-footer">
-        <b>No live percentage available yet</b>
-        <em>Do not compare this provider against placeholder values.</em>
+        <b>Waiting for ${provider} login/session data</b>
+        <em>${provider === "Codex" ? "Run codex login --device-auth on HAWK." : "Run Claude Code on HAWK and send one prompt."}</em>
       </div>
     </article>
   `;
@@ -161,42 +147,50 @@ function renderChart(node, rows, snapshot) {
     return;
   }
   if (!hasLiveSeries(snapshot, chartType)) {
-    node.innerHTML = emptyChart(`${providers.join(" and ")} live ${chartType} history is not collected yet.`);
+    const currentRows = currentSnapshotRows(snapshot, chartType);
+    if (currentRows.length === 0) {
+      node.innerHTML = emptyChart("Historical snapshots are not stored yet. Current provider limits are shown above.");
+      return;
+    }
+    node.innerHTML = renderPercentBars(currentRows);
     return;
   }
-  const limitMax = chartType === "daily"
-    ? Math.max(...providers.map((provider) => Number(snapshot.dailyLimits[provider] || 0)))
-    : 0;
-  const usageMax = Math.max(
-    ...rows.flatMap((row) => providers.map((provider) => Number(row[provider] || 0))),
-    1
-  );
-  const max = Math.max(usageMax, limitMax, 1);
-  node.innerHTML = rows.map((row) => {
+  node.innerHTML = renderPercentBars(rows.map((row) => ({ ...row, providers })));
+}
+
+function currentSnapshotRows(snapshot, chartType) {
+  const providers = liveProviders(snapshot);
+  if (chartType === "hourly") {
+    return [{ label: "Now", providers, values: Object.fromEntries(providers.map((provider) => [provider, primaryPercent(snapshot, provider)])) }];
+  }
+  if (chartType === "daily") {
+    return [{ label: "This week", providers, values: Object.fromEntries(providers.map((provider) => [provider, secondaryPercent(snapshot, provider)])) }];
+  }
+  return [];
+}
+
+function renderPercentBars(rows) {
+  return rows.map((row) => {
+    const providers = row.providers || [];
+    const values = row.values || row;
     const bars = providers.map((provider) => {
-      const value = Number(row[provider] || 0);
-      const limit = Number(snapshot.dailyLimits[provider] || 0);
-      const percent = limit > 0 ? (value / limit) * 100 : 0;
-      const height = Math.max(4, (value / max) * 100);
+      const value = Number(values[provider] || 0);
+      const height = Math.max(4, Math.min(100, value));
       return `
         <div class="bar-wrap">
           <div
             class="bar ${provider.toLowerCase()}"
-            title="${provider}: ${formatNumber(value)} credits · ${percent.toFixed(1)}% of daily limit"
+            title="${provider}: ${value.toFixed(1)}% used"
             style="height:${height}%">
           </div>
-          <span>${formatNumber(value)}</span>
-          <small>${percent.toFixed(1)}%</small>
+          <span>${value.toFixed(1)}%</span>
+          <small>used</small>
         </div>
       `;
     }).join("");
-    const limitLine = chartType === "daily" ? `<div class="limit-line" title="Highest daily limit ceiling"></div>` : "";
     return `
       <div class="bar-group">
-        <div class="bars">
-          ${limitLine}
-          ${bars}
-        </div>
+        <div class="bars"><div class="limit-line" title="100% ceiling"></div>${bars}</div>
         <div class="bar-label">${row.label}</div>
       </div>
     `;
@@ -211,15 +205,35 @@ function hasLiveSeries(snapshot, chartType) {
   return Boolean(snapshot.liveSeries && snapshot.liveSeries[chartType]);
 }
 
+function primaryPercent(snapshot, provider) {
+  return Number((snapshot.rateLimits && snapshot.rateLimits[provider] || {}).primaryUsedPercent || 0);
+}
+
+function secondaryPercent(snapshot, provider) {
+  return Number((snapshot.rateLimits && snapshot.rateLimits[provider] || {}).secondaryUsedPercent || 0);
+}
+
+function numberOrNull(value) {
+  return value === null || value === undefined ? null : Number(value);
+}
+
+function formatObserved(value) {
+  if (!value) {
+    return "observed time unknown";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return `observed ${value}`;
+  }
+  return `observed ${date.toLocaleString()}`;
+}
+
 function emptyChart(message) {
   return `<div class="empty-chart">${message}</div>`;
 }
 
 function dailyLimitSummary(snapshot) {
-  const prefix = snapshot.isLiveData ? "" : "example limits · ";
-  return prefix + Object.entries(snapshot.dailyLimits || {})
-    .map(([provider, limit]) => `${provider} ${formatNumber(limit)}/day`)
-    .join(" · ");
+  return liveProviders(snapshot).length > 0 ? "current 7-day window" : "no live source";
 }
 
 function formatNumber(value) {

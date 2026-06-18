@@ -7,5 +7,7 @@ __pycache__/
 logs/*.log
 reports/*.html
 data/live_usage_snapshot.json
+data/claude_statusline_snapshot.json
+data/live_usage_history.jsonl
 instance/
 .DS_Store

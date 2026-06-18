@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 LOCAL_TZ = ZoneInfo("Europe/Amsterdam")
 LIVE_SNAPSHOT_PATH = Path("data/live_usage_snapshot.json")
+LIVE_HISTORY_PATH = Path("data/live_usage_history.jsonl")
 
 
 def dashboard_snapshot() -> dict[str, object]:
@@ -187,6 +188,8 @@ def _apply_live_snapshot(
     dashboard["dataMode"] = "Live HAWK data"
     dashboard["isLiveData"] = True
     dashboard["rateLimits"] = rate_limits
+    dashboard["liveSeries"] = {"hourly": True, "daily": True, "weekly": True}
+    dashboard["series"] = _history_series(live_snapshot)
     latest_observed = max(observed_values) if observed_values else None
     dashboard["lastUpdated"] = _format_observed_at(latest_observed, now)
     live_text = ", ".join(sorted(rate_limits))
@@ -200,6 +203,72 @@ def _apply_live_snapshot(
         )
     else:
         dashboard["dataFreshness"] = f"Live HAWK provider-state voor {live_text}."
+
+def _history_series(current_snapshot: dict[str, Any]) -> dict[str, list[dict[str, object]]]:
+    rows = _load_history_rows()
+    rows.append(current_snapshot)
+    return {
+        "hourly": _latest_percent_by_bucket(rows, "%H:00", "primary", limit=12),
+        "daily": _latest_percent_by_bucket(rows, "%a", "secondary", limit=7),
+        "weekly": _latest_percent_by_bucket(rows, "W%V", "secondary", limit=8),
+    }
+
+
+def _load_history_rows() -> list[dict[str, Any]]:
+    if not LIVE_HISTORY_PATH.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    try:
+        lines = LIVE_HISTORY_PATH.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines[-2000:]:
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
+def _latest_percent_by_bucket(
+    snapshots: list[dict[str, Any]], bucket_format: str, window: str, limit: int
+) -> list[dict[str, object]]:
+    buckets: dict[str, dict[str, object]] = {}
+    order: list[str] = []
+    for snapshot in snapshots:
+        generated_at = snapshot.get("generatedAt")
+        observed = _parse_datetime(str(generated_at or ""))
+        if observed is None:
+            continue
+        label = observed.astimezone(LOCAL_TZ).strftime(bucket_format)
+        if label not in buckets:
+            buckets[label] = {"label": label}
+            order.append(label)
+        providers = snapshot.get("providers") or {}
+        if not isinstance(providers, dict):
+            continue
+        for provider, provider_data in providers.items():
+            if not isinstance(provider_data, dict) or provider_data.get("status") != "live":
+                continue
+            window_data = provider_data.get(window) or {}
+            if not isinstance(window_data, dict):
+                continue
+            value = _number(window_data.get("usedPercent"))
+            if value is not None:
+                buckets[label][str(provider)] = value
+    return [buckets[label] for label in order[-limit:]]
+
+
+def _parse_datetime(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
 
 def _number(value: object) -> float | None:
     if value is None:

@@ -20,6 +20,7 @@ CLAUDE_STATUSLINE_PATH = Path("data/claude_statusline_snapshot.json")
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path("data/live_usage_snapshot.json"))
+    parser.add_argument("--history", type=Path, default=Path("data/live_usage_history.jsonl"))
     args = parser.parse_args()
 
     snapshot = {
@@ -50,7 +51,14 @@ def main() -> None:
     text = json.dumps(snapshot, indent=2, sort_keys=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text + "\n", encoding="utf-8")
+    append_history(args.history, snapshot)
     print(text)
+
+
+def append_history(path: Path, snapshot: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(snapshot, sort_keys=True) + "\n")
 
 
 def latest_codex_rate_limits() -> dict[str, Any] | None:
