@@ -55,6 +55,20 @@ def test_login_session_is_long_lived():
     assert "Expires=" in cookie
 
 
+def test_expired_csrf_returns_fresh_login_form():
+    app = create_app(_settings())
+    client = app.test_client()
+
+    response = client.post(
+        "/login",
+        data={"email": "demo@example.com", "password": "demo", "_csrf_token": "stale"},
+    )
+
+    assert response.status_code == 400
+    assert "Your login form expired" in response.text
+    assert 'name="_csrf_token"' in response.text
+
+
 def test_dashboard_requires_login():
     app = create_app(_settings())
     client = app.test_client()

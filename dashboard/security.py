@@ -7,11 +7,14 @@ import secrets
 from functools import wraps
 from typing import Callable, TypeVar
 
-from flask import abort, redirect, request, session, url_for
+from flask import redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
 F = TypeVar("F", bound=Callable[..., object])
+
+class CSRFError(Exception):
+    """Raised when a submitted form token does not match the session."""
 
 
 def csrf_token() -> str:
@@ -28,7 +31,7 @@ def validate_csrf() -> None:
     expected = session.get("_csrf_token", "")
     submitted = request.form.get("_csrf_token", "")
     if not expected or not hmac.compare_digest(expected, submitted):
-        abort(400, "Invalid CSRF token")
+        raise CSRFError("Invalid CSRF token")
 
 
 def login_required(view: F) -> F:

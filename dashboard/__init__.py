@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from flask import Flask
+from flask import Flask, render_template, session
 
 from config.settings import Settings
 from dashboard.auth import auth_bp
 from dashboard.routes import dashboard_bp
+from dashboard.security import CSRFError
 
 
 def create_app(settings: Settings | None = None) -> Flask:
@@ -28,6 +29,14 @@ def create_app(settings: Settings | None = None) -> Flask:
         REMEMBER_COOKIE_SECURE=app_settings.remember_cookie_secure,
         APP_SETTINGS=app_settings,
     )
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(error: CSRFError) -> tuple[str, int]:
+        session.clear()
+        return render_template(
+            "login.html",
+            error="Your login form expired. Please sign in again.",
+        ), 400
+
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     return app
