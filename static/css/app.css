@@ -321,6 +321,11 @@ select {
   font-style: normal;
 }
 
+.missing-metric strong,
+.missing-metric .metric-footer b {
+  color: var(--accent-2);
+}
+
 .percent-track {
   height: 8px;
   overflow: hidden;

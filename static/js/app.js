@@ -65,6 +65,9 @@ function renderMetrics(snapshot) {
     if (rateLimit) {
       return liveRateLimitCard(provider, rateLimit);
     }
+    if (!providerIsLive(snapshot, provider)) {
+      return missingProviderCard(provider, "remaining usage");
+    }
     const percent = Number(snapshot.remainingPercent[provider] || 0);
     return `
       <article class="metric">
@@ -78,18 +81,23 @@ function renderMetrics(snapshot) {
       </article>
     `;
   });
-  const usageCards = Object.entries(snapshot.totals).map(([provider, total]) => `
-    <article class="metric">
-      <span>${provider}</span>
-      <strong>${Number(total).toFixed(1)}</strong>
-      <small>${snapshot.isLiveData ? "used this week" : "example used this week"}</small>
-      <div class="metric-footer">
-        <b>${snapshot.isLiveData ? "" : "Example · "}${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
-        <div class="percent-track"><i style="width:${Math.min(100, weeklyUsagePercent(snapshot, provider, total))}%"></i></div>
-        <em>${formatNumber(total)} / ${formatNumber(snapshot.weeklyLimits[provider])} credits max · ${formatNumber(snapshot.dailyLimits[provider])}/day</em>
-      </div>
-    </article>
-  `);
+  const usageCards = Object.entries(snapshot.totals).map(([provider, total]) => {
+    if (!providerIsLive(snapshot, provider)) {
+      return missingProviderCard(provider, "weekly usage");
+    }
+    return `
+      <article class="metric">
+        <span>${provider}</span>
+        <strong>${Number(total).toFixed(1)}%</strong>
+        <small>real used this week</small>
+        <div class="metric-footer">
+          <b>${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
+          <div class="percent-track"><i style="width:${Math.min(100, weeklyUsagePercent(snapshot, provider, total))}%"></i></div>
+          <em>${formatNumber(total)} / ${formatNumber(snapshot.weeklyLimits[provider])} percent max</em>
+        </div>
+      </article>
+    `;
+  });
   metrics.innerHTML = [...remainingCards, ...usageCards].join("");
 }
 
@@ -110,6 +118,24 @@ function liveRateLimitCard(provider, rateLimit) {
       </div>
     </article>
   `;
+}
+
+function missingProviderCard(provider, metricName) {
+  return `
+    <article class="metric missing-metric">
+      <span>${provider}</span>
+      <strong>Not connected</strong>
+      <small>${metricName} source missing</small>
+      <div class="metric-footer">
+        <b>No live percentage available yet</b>
+        <em>Do not compare this provider against placeholder values.</em>
+      </div>
+    </article>
+  `;
+}
+
+function providerIsLive(snapshot, provider) {
+  return Boolean(snapshot.rateLimits && snapshot.rateLimits[provider]);
 }
 
 function renderEvents(events) {
