@@ -25,3 +25,21 @@ Production target:
 The current development preview can run directly from the HAWK workspace before
 the sudo-controlled production files are installed.
 
+
+## HAWK One-Step Systemd Installer
+
+From an existing HAWK shell, run:
+
+```bash
+cd /media/extHDD/python/ai_credit_usage
+sudo .venv/bin/python scripts/install_hawk_systemd.py
+```
+
+The installer prompts for your dashboard admin email and password, writes
+`/etc/ai_credit_usage.env`, installs `/etc/systemd/system/ai_credit_usage.service`,
+creates `/opt/ai_credit_usage` as a symlink to the HAWK project directory, enables
+the service, stops the old preview Gunicorn process, and starts systemd.
+
+The preview HTTP deployment sets `SESSION_COOKIE_SECURE=false` because browsers
+will not retain Secure cookies over `http://192.168.2.195:5009`. Switch it to
+`true` after putting the dashboard behind HTTPS.

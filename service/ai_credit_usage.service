@@ -1,6 +1,6 @@
 [Unit]
 Description=AI Credit Usage dashboard
-After=network-online.target mariadb.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
