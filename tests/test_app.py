@@ -25,6 +25,20 @@ def test_service_worker_is_root_scoped():
     assert b"ai-credit-usage" in response.data
 
 
+def test_pwa_icons_are_served():
+    app = create_app(_settings())
+    client = app.test_client()
+
+    for path in [
+        "/static/icons/favicon.ico",
+        "/static/icons/favicon-32x32.png",
+        "/static/icons/apple-touch-icon.png",
+        "/static/icons/icon-512x512.png",
+    ]:
+        response = client.get(path)
+        assert response.status_code == 200
+
+
 def test_dashboard_requires_login():
     app = create_app(_settings())
     client = app.test_client()

@@ -1,14 +1,17 @@
-const CACHE_NAME = "ai-credit-usage-v5";
+const CACHE_NAME = "ai-credit-usage-v6";
 const APP_SHELL = [
   "/login",
-  "/static/css/app.css?v=20260618j",
-  "/static/js/app.js?v=20260618j",
+  "/static/css/app.css?v=20260618k",
+  "/static/js/app.js?v=20260618k",
   "/static/manifest.webmanifest",
   "/static/offline.html",
-  "/static/icons/icon-192.png",
-  "/static/icons/icon-512.png",
-  "/static/icons/maskable-192.png",
-  "/static/icons/maskable-512.png"
+  "/static/icons/favicon.ico",
+  "/static/icons/favicon-32x32.png",
+  "/static/icons/apple-touch-icon.png",
+  "/static/icons/icon-192x192.png",
+  "/static/icons/icon-512x512.png",
+  "/static/icons/android-chrome-192x192.png",
+  "/static/icons/android-chrome-512x512.png"
 ];
 
 self.addEventListener("install", (event) => {
