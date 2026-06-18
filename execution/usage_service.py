@@ -142,7 +142,7 @@ def _apply_live_snapshot(
     dashboard["isLiveData"] = True
     dashboard["lastUpdated"] = _format_observed_at(codex.get("observedAt"), now)
     dashboard["dataFreshness"] = (
-        "Codex komt uit lokale Codex Desktop logs. "
+        "Codex wordt door HAWK opgehaald uit lokale Codex Desktop logs op je Mac. "
         "Claude live collector is nog niet aangesloten."
     )
     dashboard["liveProviders"] = ["Codex"]

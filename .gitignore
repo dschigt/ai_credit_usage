@@ -6,6 +6,6 @@ __pycache__/
 .mypy_cache/
 logs/*.log
 reports/*.html
+data/live_usage_snapshot.json
 instance/
 .DS_Store
-
