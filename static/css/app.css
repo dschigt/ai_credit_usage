@@ -403,6 +403,16 @@ select {
   color: var(--muted);
 }
 
+.renewal-day {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 900;
+}
+
 .missing-window strong {
   color: var(--accent-2);
 }

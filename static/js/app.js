@@ -78,7 +78,7 @@ function renderWeekWindows(snapshot) {
       <article class="window-card">
         <span>${provider}</span>
         <strong>${window.label}</strong>
-        <small>Provider-reported 7-day window. Resets at ${formatResetWithWeekday(window.end)}.</small>
+        <small>Provider-reported 7-day window. Resets at ${formatResetDateTime(window.end)} <b class="renewal-day">${formatResetWeekday(window.end)}</b>.</small>
       </article>
     `;
   });
@@ -247,7 +247,7 @@ function numberOrNull(value) {
   return value === null || value === undefined ? null : Number(value);
 }
 
-function formatResetWithWeekday(value) {
+function formatResetDateTime(value) {
   if (!value) {
     return "unknown";
   }
@@ -266,8 +266,18 @@ function formatResetWithWeekday(value) {
     second: "2-digit",
     hour12: false
   });
-  const weekday = date.toLocaleDateString("nl-NL", { weekday: "long" });
-  return `${datePart}, ${timePart} (${weekday})`;
+  return `${datePart}, ${timePart}`;
+}
+
+function formatResetWeekday(value) {
+  if (!value) {
+    return "";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return `(${date.toLocaleDateString("nl-NL", { weekday: "long" })})`;
 }
 
 function formatObserved(value) {
