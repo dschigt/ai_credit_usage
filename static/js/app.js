@@ -45,6 +45,8 @@ function renderDashboard(snapshot) {
   renderEvents(snapshot.extraCredits || []);
   document.querySelector("[data-current-label]").textContent = snapshot.currentDateLabel;
   document.querySelector("[data-data-mode]").textContent = snapshot.dataMode;
+  document.querySelector("[data-data-mode]").classList.toggle("demo", !snapshot.isLiveData);
+  document.querySelector("[data-source-status]").textContent = snapshot.dataFreshness;
   document.querySelector("[data-hourly-status]").textContent = snapshot.dataMode;
   document.querySelector("[data-daily-limit-summary]").textContent = dailyLimitSummary(snapshot);
   document.querySelector("[data-last-updated]").textContent = `Updated ${snapshot.lastUpdated}`;
@@ -64,9 +66,9 @@ function renderMetrics(snapshot) {
       <article class="metric">
         <span>${provider}</span>
         <strong>${Number(amount).toFixed(1)}</strong>
-        <small>remaining credits</small>
+        <small>${snapshot.isLiveData ? "remaining credits" : "example remaining credits"}</small>
         <div class="metric-footer">
-          <b>${percent.toFixed(1)}% available</b>
+          <b>${snapshot.isLiveData ? "" : "Example · "}${percent.toFixed(1)}% available</b>
           <div class="percent-track"><i style="width:${Math.min(100, percent)}%"></i></div>
         </div>
       </article>
@@ -76,9 +78,9 @@ function renderMetrics(snapshot) {
     <article class="metric">
       <span>${provider}</span>
       <strong>${Number(total).toFixed(1)}</strong>
-      <small>used this week</small>
+      <small>${snapshot.isLiveData ? "used this week" : "example used this week"}</small>
       <div class="metric-footer">
-        <b>${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
+        <b>${snapshot.isLiveData ? "" : "Example · "}${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
         <div class="percent-track"><i style="width:${Math.min(100, weeklyUsagePercent(snapshot, provider, total))}%"></i></div>
         <em>${formatNumber(total)} / ${formatNumber(snapshot.weeklyLimits[provider])} credits max · ${formatNumber(snapshot.dailyLimits[provider])}/day</em>
       </div>
@@ -145,7 +147,8 @@ function renderChart(node, rows, snapshot) {
 }
 
 function dailyLimitSummary(snapshot) {
-  return Object.entries(snapshot.dailyLimits || {})
+  const prefix = snapshot.isLiveData ? "" : "example limits · ";
+  return prefix + Object.entries(snapshot.dailyLimits || {})
     .map(([provider, limit]) => `${provider} ${formatNumber(limit)}/day`)
     .join(" · ");
 }

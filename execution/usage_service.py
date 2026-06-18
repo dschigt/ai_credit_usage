@@ -49,8 +49,12 @@ def dashboard_snapshot() -> dict[str, object]:
         "providers": providers,
         "currentDateLabel": f"Vandaag · {now.strftime('%H:%M')}",
         "lastUpdated": now.strftime("%Y-%m-%d %H:%M:%S %Z"),
-        "dataMode": "Demo data",
-        "dataFreshness": "Wordt elke 60 seconden opnieuw opgehaald vanaf de API.",
+        "dataMode": "Demo placeholder",
+        "isLiveData": False,
+        "dataFreshness": (
+            "Nog niet verbonden met echte Codex/Claude usage. "
+            "Percentages zijn voorbeeldberekeningen."
+        ),
         "refreshIntervalSeconds": 60,
         "remainingCredits": remaining,
         "remainingPercent": _remaining_percentages(remaining, totals),

@@ -27,7 +27,8 @@ def test_snapshot_includes_freshness_and_percentages():
     snapshot = dashboard_snapshot()
 
     assert snapshot["currentDateLabel"].startswith("Vandaag")
-    assert snapshot["dataMode"] == "Demo data"
+    assert snapshot["dataMode"] == "Demo placeholder"
+    assert snapshot["isLiveData"] is False
     assert snapshot["remainingPercent"]["Codex"] > 0
     assert snapshot["remainingPercent"]["Claude"] > 0
     assert snapshot["dailyLimits"]["Codex"] == 125.0

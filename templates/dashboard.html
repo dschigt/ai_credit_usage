@@ -33,8 +33,9 @@
         <p class="eyebrow" data-current-label>{{ snapshot.currentDateLabel }}</p>
         <h2>Codex and Claude credit overview</h2>
         <p class="freshness">
-          <span class="status-pill" data-data-mode>{{ snapshot.dataMode }}</span>
+          <span class="status-pill demo" data-data-mode>{{ snapshot.dataMode }}</span>
           <span data-last-updated>Updated {{ snapshot.lastUpdated }}</span>
+          <span data-source-status>{{ snapshot.dataFreshness }}</span>
         </p>
       </div>
       <div class="toolbar">

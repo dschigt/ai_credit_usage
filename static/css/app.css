@@ -255,6 +255,11 @@ select {
   font-weight: 800;
 }
 
+.status-pill.demo {
+  background: rgba(242, 184, 75, 0.16);
+  color: var(--accent-2);
+}
+
 .refresh-button {
   min-height: 44px;
   border: 1px solid var(--line);
