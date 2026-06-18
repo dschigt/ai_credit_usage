@@ -1,4 +1,4 @@
-const CACHE_NAME = "ai-credit-usage-v1";
+const CACHE_NAME = "ai-credit-usage-v2";
 const ASSETS = ["/", "/login", "/static/css/app.css", "/static/js/app.js"];
 
 self.addEventListener("install", (event) => {
@@ -7,7 +7,6 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
-

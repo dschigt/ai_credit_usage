@@ -6,11 +6,10 @@
     <meta name="theme-color" content="#101820">
     <title>{% block title %}AI Credit Usage{% endblock %}</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20260618b">
   </head>
   <body>
     {% block body %}{% endblock %}
-    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20260618b" defer></script>
   </body>
 </html>
-

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+
+LOCAL_TZ = ZoneInfo("Europe/Amsterdam")
 
 
 def dashboard_snapshot() -> dict[str, object]:
@@ -12,7 +17,8 @@ def dashboard_snapshot() -> dict[str, object]:
     ingestion sources are configured in `/etc/ai_credit_usage.env`.
     """
     providers = ["Codex", "Claude"]
-    hourly = [
+    now = datetime.now(LOCAL_TZ)
+    hourly_fixture = [
         {"label": "08:00", "Codex": 2.4, "Claude": 1.2},
         {"label": "09:00", "Codex": 3.1, "Claude": 2.0},
         {"label": "10:00", "Codex": 1.8, "Claude": 2.7},
@@ -20,6 +26,7 @@ def dashboard_snapshot() -> dict[str, object]:
         {"label": "12:00", "Codex": 2.9, "Claude": 3.4},
         {"label": "13:00", "Codex": 3.6, "Claude": 2.5},
     ]
+    hourly = _without_future_hours(hourly_fixture, now)
     daily = [
         {"label": "Mon", "Codex": 18.4, "Claude": 14.2},
         {"label": "Tue", "Codex": 23.1, "Claude": 19.8},
@@ -31,21 +38,53 @@ def dashboard_snapshot() -> dict[str, object]:
         {"label": "W24", "Codex": 111.8, "Claude": 90.3},
         {"label": "W25", "Codex": 86.4, "Claude": 77.6},
     ]
+    remaining = {"Codex": 428.5, "Claude": 312.0}
+    totals = {
+        "Codex": float(_sum_series(daily, "Codex")),
+        "Claude": float(_sum_series(daily, "Claude")),
+    }
     return {
         "providers": providers,
-        "remainingCredits": {"Codex": 428.5, "Claude": 312.0},
+        "currentDateLabel": f"Vandaag · {now.strftime('%H:%M')}",
+        "lastUpdated": now.strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "dataMode": "Demo data",
+        "dataFreshness": "Wordt elke 60 seconden opnieuw opgehaald vanaf de API.",
+        "refreshIntervalSeconds": 60,
+        "remainingCredits": remaining,
+        "remainingPercent": _remaining_percentages(remaining, totals),
         "extraCredits": [
             {"provider": "Codex", "amount": 120, "type": "reset", "date": "2026-06-17"},
             {"provider": "Claude", "amount": 50, "type": "manual correction", "date": "2026-06-18"},
         ],
         "series": {"hourly": hourly, "daily": daily, "weekly": weekly},
-        "totals": {
-            "Codex": float(_sum_series(daily, "Codex")),
-            "Claude": float(_sum_series(daily, "Claude")),
-        },
+        "totals": totals,
     }
 
 
 def _sum_series(rows: list[dict[str, object]], key: str) -> Decimal:
     return sum((Decimal(str(row[key])) for row in rows), Decimal("0"))
 
+
+def _without_future_hours(
+    rows: list[dict[str, object]], now: datetime
+) -> list[dict[str, object]]:
+    """Return hourly rows that are not in the future for the local day."""
+    filtered = []
+    for row in rows:
+        hour = int(str(row["label"]).split(":", maxsplit=1)[0])
+        if hour <= now.hour:
+            filtered.append(row)
+    return filtered
+
+
+def _remaining_percentages(
+    remaining: dict[str, float], used_this_week: dict[str, float]
+) -> dict[str, float]:
+    percentages = {}
+    for provider, amount in remaining.items():
+        total_available = Decimal(str(amount)) + Decimal(str(used_this_week[provider]))
+        if total_available <= 0:
+            percentages[provider] = 0.0
+            continue
+        percentages[provider] = float((Decimal(str(amount)) / total_available) * 100)
+    return percentages

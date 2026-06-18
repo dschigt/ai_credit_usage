@@ -1,5 +1,6 @@
 from dashboard import create_app
 from config.settings import Settings
+from execution.usage_service import dashboard_snapshot
 
 
 def test_health_endpoint():
@@ -22,6 +23,24 @@ def test_dashboard_requires_login():
     assert "/login" in response.headers["Location"]
 
 
+def test_snapshot_includes_freshness_and_percentages():
+    snapshot = dashboard_snapshot()
+
+    assert snapshot["currentDateLabel"].startswith("Vandaag")
+    assert snapshot["dataMode"] == "Demo data"
+    assert snapshot["remainingPercent"]["Codex"] > 0
+    assert snapshot["remainingPercent"]["Claude"] > 0
+
+
+def test_snapshot_does_not_show_future_hours():
+    snapshot = dashboard_snapshot()
+    current_hour = int(snapshot["currentDateLabel"].split("·")[1].split(":")[0])
+
+    for row in snapshot["series"]["hourly"]:
+        row_hour = int(row["label"].split(":")[0])
+        assert row_hour <= current_hour
+
+
 def _settings() -> Settings:
     return Settings(
         secret_key="test",
@@ -34,4 +53,3 @@ def _settings() -> Settings:
         remember_cookie_secure=False,
         demo_mode=True,
     )
-
