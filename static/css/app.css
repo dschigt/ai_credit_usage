@@ -360,6 +360,16 @@ select {
   padding-top: 24px;
 }
 
+.empty-chart {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  max-width: 420px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
 .bar-group {
   height: 100%;
   display: grid;

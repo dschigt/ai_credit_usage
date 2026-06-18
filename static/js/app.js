@@ -155,7 +155,15 @@ function renderEvents(events) {
 
 function renderChart(node, rows, snapshot) {
   const chartType = node.dataset.chart;
-  const providers = snapshot.providers || ["Codex", "Claude"];
+  const providers = liveProviders(snapshot);
+  if (providers.length === 0) {
+    node.innerHTML = emptyChart("No live usage source connected.");
+    return;
+  }
+  if (!hasLiveSeries(snapshot, chartType)) {
+    node.innerHTML = emptyChart(`${providers.join(" and ")} live ${chartType} history is not collected yet.`);
+    return;
+  }
   const limitMax = chartType === "daily"
     ? Math.max(...providers.map((provider) => Number(snapshot.dailyLimits[provider] || 0)))
     : 0;
@@ -193,6 +201,18 @@ function renderChart(node, rows, snapshot) {
       </div>
     `;
   }).join("");
+}
+
+function liveProviders(snapshot) {
+  return Object.keys(snapshot.rateLimits || {});
+}
+
+function hasLiveSeries(snapshot, chartType) {
+  return Boolean(snapshot.liveSeries && snapshot.liveSeries[chartType]);
+}
+
+function emptyChart(message) {
+  return `<div class="empty-chart">${message}</div>`;
 }
 
 function dailyLimitSummary(snapshot) {
