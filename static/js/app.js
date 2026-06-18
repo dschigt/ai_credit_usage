@@ -42,6 +42,7 @@ for (const link of document.querySelectorAll("[data-section-nav] a")) {
 
 function renderDashboard(snapshot) {
   renderMetrics(snapshot);
+  renderWeekWindows(snapshot);
   renderEvents(snapshot.extraCredits || []);
   document.querySelector("[data-current-label]").textContent = snapshot.currentDateLabel;
   document.querySelector("[data-data-mode]").textContent = snapshot.dataMode;
@@ -53,6 +54,35 @@ function renderDashboard(snapshot) {
   for (const chart of document.querySelectorAll("[data-chart]")) {
     renderChart(chart, snapshot.series[chart.dataset.chart] || [], snapshot);
   }
+}
+
+
+function renderWeekWindows(snapshot) {
+  const node = document.querySelector("[data-week-windows]");
+  if (!node) {
+    return;
+  }
+  const rows = (snapshot.providers || []).map((provider) => {
+    const rateLimit = snapshot.rateLimits && snapshot.rateLimits[provider];
+    const window = rateLimit && rateLimit.secondaryWindow;
+    if (!window) {
+      return `
+        <article class="window-card missing-window">
+          <span>${provider}</span>
+          <strong>Weekly window unknown</strong>
+          <small>Waiting for live provider reset metadata.</small>
+        </article>
+      `;
+    }
+    return `
+      <article class="window-card">
+        <span>${provider}</span>
+        <strong>${window.label}</strong>
+        <small>Provider-reported 7-day window. Resets at ${formatObserved(window.end).replace("observed ", "")}.</small>
+      </article>
+    `;
+  });
+  node.innerHTML = rows.join("");
 }
 
 function renderMetrics(snapshot) {

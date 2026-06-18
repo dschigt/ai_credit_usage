@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -152,6 +152,8 @@ def _apply_live_snapshot(
         weekly_used = _number(secondary.get("usedPercent"))
         if primary_used is None and weekly_used is None:
             continue
+        secondary_window_minutes = secondary.get("windowMinutes")
+        secondary_resets_at = secondary.get("resetsAt")
         rate_limits[provider] = {
             "primaryUsedPercent": primary_used,
             "primaryRemainingPercent": _remaining(primary_used),
@@ -159,8 +161,9 @@ def _apply_live_snapshot(
             "primaryResetsAt": primary.get("resetsAt"),
             "secondaryUsedPercent": weekly_used,
             "secondaryRemainingPercent": _remaining(weekly_used),
-            "secondaryWindowMinutes": secondary.get("windowMinutes"),
-            "secondaryResetsAt": secondary.get("resetsAt"),
+            "secondaryWindowMinutes": secondary_window_minutes,
+            "secondaryResetsAt": secondary_resets_at,
+            "secondaryWindow": _window_bounds(secondary_resets_at, secondary_window_minutes),
             "planType": provider_data.get("planType"),
             "observedAt": provider_data.get("observedAt"),
         }
@@ -203,6 +206,20 @@ def _apply_live_snapshot(
         )
     else:
         dashboard["dataFreshness"] = f"Live HAWK provider-state voor {live_text}."
+
+def _window_bounds(resets_at: object, window_minutes: object) -> dict[str, str] | None:
+    reset_ts = _number(resets_at)
+    minutes = _number(window_minutes)
+    if reset_ts is None or minutes is None:
+        return None
+    end = datetime.fromtimestamp(reset_ts, tz=timezone.utc).astimezone(LOCAL_TZ)
+    start = end - timedelta(minutes=minutes)
+    return {
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "label": f"{start.strftime('%d-%m-%Y %H:%M')} -> {end.strftime('%d-%m-%Y %H:%M')}",
+    }
+
 
 def _history_series(current_snapshot: dict[str, Any]) -> dict[str, list[dict[str, object]]]:
     rows = _load_history_rows()

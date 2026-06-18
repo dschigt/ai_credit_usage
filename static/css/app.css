@@ -373,6 +373,40 @@ select {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
 }
 
+
+.window-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: -12px;
+}
+
+.window-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 18px;
+  display: grid;
+  gap: 5px;
+}
+
+.window-card span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.window-card strong {
+  font-size: 1rem;
+}
+
+.window-card small {
+  color: var(--muted);
+}
+
+.missing-window strong {
+  color: var(--accent-2);
+}
+
 .chart-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -504,6 +538,7 @@ select {
   }
 
   .metric-grid,
+  .window-grid,
   .chart-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -525,6 +560,7 @@ select {
   }
 
   .metric-grid,
+  .window-grid,
   .chart-grid {
     grid-template-columns: 1fr;
   }
