@@ -78,7 +78,7 @@ function renderWeekWindows(snapshot) {
       <article class="window-card">
         <span>${provider}</span>
         <strong>${window.label}</strong>
-        <small>Provider-reported 7-day window. Resets at ${formatObserved(window.end).replace("observed ", "")}.</small>
+        <small>Provider-reported 7-day window. Resets at ${formatResetWithWeekday(window.end)}.</small>
       </article>
     `;
   });
@@ -245,6 +245,29 @@ function secondaryPercent(snapshot, provider) {
 
 function numberOrNull(value) {
   return value === null || value === undefined ? null : Number(value);
+}
+
+function formatResetWithWeekday(value) {
+  if (!value) {
+    return "unknown";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  const datePart = date.toLocaleDateString("nl-NL", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric"
+  });
+  const timePart = date.toLocaleTimeString("nl-NL", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+  const weekday = date.toLocaleDateString("nl-NL", { weekday: "long" });
+  return `${datePart}, ${timePart} (${weekday})`;
 }
 
 function formatObserved(value) {
