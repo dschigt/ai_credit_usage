@@ -184,10 +184,22 @@ select {
 }
 
 .sidebar a {
+  display: grid;
+  gap: 3px;
   text-decoration: none;
   color: var(--muted);
   padding: 10px 12px;
   border-radius: 6px;
+}
+
+.sidebar a strong {
+  color: inherit;
+  font-size: 0.96rem;
+}
+
+.sidebar a small {
+  color: var(--muted);
+  font-size: 0.74rem;
 }
 
 .sidebar a:hover,
@@ -208,6 +220,12 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.section-heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
 }
 
 .toolbar {
@@ -335,14 +353,26 @@ select {
 }
 
 .bars {
+  position: relative;
   display: flex;
   align-items: end;
   gap: 4px;
   height: 100%;
 }
 
-.bar {
+.bar-wrap {
   flex: 1;
+  min-width: 34px;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 3px;
+  align-items: end;
+  text-align: center;
+}
+
+.bar {
+  width: 100%;
   min-height: 4px;
   border-radius: 5px 5px 0 0;
 }
@@ -360,6 +390,26 @@ select {
   font-size: 0.78rem;
   text-align: center;
   white-space: nowrap;
+}
+
+.bar-wrap span {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.bar-wrap small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.limit-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-top: 1px dashed var(--muted);
+  opacity: 0.65;
 }
 
 .event-list {

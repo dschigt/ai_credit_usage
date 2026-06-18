@@ -8,9 +8,18 @@
       <h1>Spend cockpit</h1>
     </div>
     <nav aria-label="Dashboard sections" data-section-nav>
-      <a href="#overview" class="active">Overview</a>
-      <a href="#usage">Usage</a>
-      <a href="#credits">Credits</a>
+      <a href="#overview" class="active">
+        <strong>Overview</strong>
+        <small>saldo, limieten, weekstand</small>
+      </a>
+      <a href="#usage">
+        <strong>Usage</strong>
+        <small>uur/dag/week verbruik</small>
+      </a>
+      <a href="#credits">
+        <strong>Credits</strong>
+        <small>resets en correcties</small>
+      </a>
     </nav>
     <form method="post" action="{{ url_for('auth.logout') }}">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
@@ -42,24 +51,33 @@
     <section id="overview" class="metric-grid" data-metrics>
     </section>
 
-    <section id="usage" class="chart-grid">
+    <section id="usage" class="chart-grid" data-section="usage">
       <article class="chart-panel">
         <div class="section-heading">
-          <h3>Hourly usage</h3>
+          <div>
+            <h3>Hourly usage</h3>
+            <p>Credits used per hour, shown as credits and % of daily limit.</p>
+          </div>
           <span data-hourly-status>{{ snapshot.dataMode }}</span>
         </div>
         <div class="bar-chart" data-chart="hourly"></div>
       </article>
       <article class="chart-panel">
         <div class="section-heading">
-          <h3>Daily usage</h3>
-          <span>trend</span>
+          <div>
+            <h3>Daily usage</h3>
+            <p>Daily totals compared with each provider's daily limit ceiling.</p>
+          </div>
+          <span data-daily-limit-summary>limit ceiling</span>
         </div>
         <div class="bar-chart" data-chart="daily"></div>
       </article>
       <article class="chart-panel wide">
         <div class="section-heading">
-          <h3>Weekly usage</h3>
+          <div>
+            <h3>Weekly usage</h3>
+            <p>Historical weekly totals in credits.</p>
+          </div>
           <span>history</span>
         </div>
         <div class="bar-chart" data-chart="weekly"></div>

@@ -46,9 +46,10 @@ function renderDashboard(snapshot) {
   document.querySelector("[data-current-label]").textContent = snapshot.currentDateLabel;
   document.querySelector("[data-data-mode]").textContent = snapshot.dataMode;
   document.querySelector("[data-hourly-status]").textContent = snapshot.dataMode;
+  document.querySelector("[data-daily-limit-summary]").textContent = dailyLimitSummary(snapshot);
   document.querySelector("[data-last-updated]").textContent = `Updated ${snapshot.lastUpdated}`;
   for (const chart of document.querySelectorAll("[data-chart]")) {
-    renderChart(chart, snapshot.series[chart.dataset.chart] || []);
+    renderChart(chart, snapshot.series[chart.dataset.chart] || [], snapshot);
   }
 }
 
@@ -75,7 +76,7 @@ function renderMetrics(snapshot) {
     <article class="metric">
       <span>${provider}</span>
       <strong>${Number(total).toFixed(1)}</strong>
-      <small>used this week</small>
+      <small>used this week · daily limit ${formatNumber(snapshot.dailyLimits[provider])}</small>
     </article>
   `);
   metrics.innerHTML = [...remainingCards, ...usageCards].join("");
@@ -96,24 +97,56 @@ function renderEvents(events) {
   `).join("");
 }
 
-function renderChart(node, rows) {
-  const max = Math.max(
-    ...rows.flatMap((row) => [Number(row.Codex || 0), Number(row.Claude || 0)]),
+function renderChart(node, rows, snapshot) {
+  const chartType = node.dataset.chart;
+  const providers = snapshot.providers || ["Codex", "Claude"];
+  const limitMax = chartType === "daily"
+    ? Math.max(...providers.map((provider) => Number(snapshot.dailyLimits[provider] || 0)))
+    : 0;
+  const usageMax = Math.max(
+    ...rows.flatMap((row) => providers.map((provider) => Number(row[provider] || 0))),
     1
   );
+  const max = Math.max(usageMax, limitMax, 1);
   node.innerHTML = rows.map((row) => {
-    const codex = Math.max(4, (Number(row.Codex || 0) / max) * 100);
-    const claude = Math.max(4, (Number(row.Claude || 0) / max) * 100);
+    const bars = providers.map((provider) => {
+      const value = Number(row[provider] || 0);
+      const limit = Number(snapshot.dailyLimits[provider] || 0);
+      const percent = limit > 0 ? (value / limit) * 100 : 0;
+      const height = Math.max(4, (value / max) * 100);
+      return `
+        <div class="bar-wrap">
+          <div
+            class="bar ${provider.toLowerCase()}"
+            title="${provider}: ${formatNumber(value)} credits · ${percent.toFixed(1)}% of daily limit"
+            style="height:${height}%">
+          </div>
+          <span>${formatNumber(value)}</span>
+          <small>${percent.toFixed(1)}%</small>
+        </div>
+      `;
+    }).join("");
+    const limitLine = chartType === "daily" ? `<div class="limit-line" title="Highest daily limit ceiling"></div>` : "";
     return `
       <div class="bar-group">
         <div class="bars">
-          <div class="bar codex" title="Codex ${row.Codex}" style="height:${codex}%"></div>
-          <div class="bar claude" title="Claude ${row.Claude}" style="height:${claude}%"></div>
+          ${limitLine}
+          ${bars}
         </div>
         <div class="bar-label">${row.label}</div>
       </div>
     `;
   }).join("");
+}
+
+function dailyLimitSummary(snapshot) {
+  return Object.entries(snapshot.dailyLimits || {})
+    .map(([provider, limit]) => `${provider} ${formatNumber(limit)}/day`)
+    .join(" · ");
+}
+
+function formatNumber(value) {
+  return Number(value || 0).toFixed(1);
 }
 
 async function refreshDashboard() {
