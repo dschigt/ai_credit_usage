@@ -61,6 +61,10 @@ function renderMetrics(snapshot) {
     return;
   }
   const remainingCards = Object.entries(snapshot.remainingCredits).map(([provider, amount]) => {
+    const rateLimit = snapshot.rateLimits && snapshot.rateLimits[provider];
+    if (rateLimit) {
+      return liveRateLimitCard(provider, rateLimit);
+    }
     const percent = Number(snapshot.remainingPercent[provider] || 0);
     return `
       <article class="metric">
@@ -87,6 +91,25 @@ function renderMetrics(snapshot) {
     </article>
   `);
   metrics.innerHTML = [...remainingCards, ...usageCards].join("");
+}
+
+function liveRateLimitCard(provider, rateLimit) {
+  const weeklyUsed = Number(rateLimit.secondaryUsedPercent || 0);
+  const weeklyRemaining = Number(rateLimit.secondaryRemainingPercent || 0);
+  const primaryUsed = Number(rateLimit.primaryUsedPercent || 0);
+  const windowHours = Number(rateLimit.primaryWindowMinutes || 0) / 60;
+  return `
+    <article class="metric live-metric">
+      <span>${provider}</span>
+      <strong>${weeklyUsed.toFixed(1)}%</strong>
+      <small>real weekly usage · ${weeklyRemaining.toFixed(1)}% remaining</small>
+      <div class="metric-footer">
+        <b>${primaryUsed.toFixed(1)}% used in ${windowHours.toFixed(0)}h window</b>
+        <div class="percent-track"><i style="width:${Math.min(100, weeklyUsed)}%"></i></div>
+        <em>Plan ${rateLimit.planType || "unknown"} · observed ${rateLimit.observedAt || "unknown"}</em>
+      </div>
+    </article>
+  `;
 }
 
 function renderEvents(events) {
@@ -158,6 +181,9 @@ function formatNumber(value) {
 }
 
 function weeklyUsagePercent(snapshot, provider, total) {
+  if (snapshot.rateLimits && snapshot.rateLimits[provider]) {
+    return Number(total || 0);
+  }
   const limit = Number(snapshot.weeklyLimits[provider] || 0);
   if (limit <= 0) {
     return 0;

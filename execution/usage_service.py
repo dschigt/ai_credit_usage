@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 
 LOCAL_TZ = ZoneInfo("Europe/Amsterdam")
+LIVE_SNAPSHOT_PATH = Path("data/live_usage_snapshot.json")
 
 
 def dashboard_snapshot() -> dict[str, object]:
@@ -45,7 +49,7 @@ def dashboard_snapshot() -> dict[str, object]:
         "Codex": float(_sum_series(daily, "Codex")),
         "Claude": float(_sum_series(daily, "Claude")),
     }
-    return {
+    snapshot = {
         "providers": providers,
         "currentDateLabel": f"Vandaag · {now.strftime('%H:%M')}",
         "lastUpdated": now.strftime("%Y-%m-%d %H:%M:%S %Z"),
@@ -67,6 +71,10 @@ def dashboard_snapshot() -> dict[str, object]:
         "series": {"hourly": hourly, "daily": daily, "weekly": weekly},
         "totals": totals,
     }
+    live_snapshot = _load_live_snapshot()
+    if live_snapshot:
+        _apply_live_snapshot(snapshot, live_snapshot, now)
+    return snapshot
 
 
 def _sum_series(rows: list[dict[str, object]], key: str) -> Decimal:
@@ -103,3 +111,89 @@ def _weekly_limits(daily_limits: dict[str, float]) -> dict[str, float]:
         provider: float(Decimal(str(limit)) * Decimal("7"))
         for provider, limit in daily_limits.items()
     }
+
+
+def _load_live_snapshot() -> dict[str, Any] | None:
+    if not LIVE_SNAPSHOT_PATH.exists():
+        return None
+    try:
+        data = json.loads(LIVE_SNAPSHOT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _apply_live_snapshot(
+    dashboard: dict[str, Any], live_snapshot: dict[str, Any], now: datetime
+) -> None:
+    providers = live_snapshot.get("providers") or {}
+    codex = providers.get("Codex") or {}
+    if codex.get("status") != "live":
+        return
+
+    primary = codex.get("primary") or {}
+    secondary = codex.get("secondary") or {}
+    primary_used = _number(primary.get("usedPercent"))
+    weekly_used = _number(secondary.get("usedPercent"))
+    if primary_used is None and weekly_used is None:
+        return
+
+    dashboard["dataMode"] = "Live local app data"
+    dashboard["isLiveData"] = True
+    dashboard["lastUpdated"] = _format_observed_at(codex.get("observedAt"), now)
+    dashboard["dataFreshness"] = (
+        "Codex komt uit lokale Codex Desktop logs. "
+        "Claude live collector is nog niet aangesloten."
+    )
+    dashboard["liveProviders"] = ["Codex"]
+    dashboard["providerStatus"] = {
+        "Codex": "live",
+        "Claude": (providers.get("Claude") or {}).get("status", "missing"),
+    }
+    dashboard["rateLimits"] = {
+        "Codex": {
+            "primaryUsedPercent": primary_used,
+            "primaryRemainingPercent": _remaining(primary_used),
+            "primaryWindowMinutes": primary.get("windowMinutes"),
+            "primaryResetsAt": primary.get("resetsAt"),
+            "secondaryUsedPercent": weekly_used,
+            "secondaryRemainingPercent": _remaining(weekly_used),
+            "secondaryWindowMinutes": secondary.get("windowMinutes"),
+            "secondaryResetsAt": secondary.get("resetsAt"),
+            "planType": codex.get("planType"),
+            "observedAt": codex.get("observedAt"),
+        }
+    }
+    if weekly_used is not None:
+        dashboard["totals"]["Codex"] = weekly_used
+        dashboard["weeklyLimits"]["Codex"] = 100.0
+    if primary_used is not None:
+        dashboard["dailyLimits"]["Codex"] = 100.0
+    if weekly_used is not None:
+        dashboard["remainingPercent"]["Codex"] = max(0.0, 100.0 - weekly_used)
+        dashboard["remainingCredits"]["Codex"] = max(0.0, 100.0 - weekly_used)
+
+
+def _number(value: object) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _remaining(used_percent: float | None) -> float | None:
+    if used_percent is None:
+        return None
+    return max(0.0, 100.0 - used_percent)
+
+
+def _format_observed_at(value: object, fallback: datetime) -> str:
+    if not isinstance(value, str) or not value:
+        return fallback.strftime("%Y-%m-%d %H:%M:%S %Z")
+    try:
+        observed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return str(value)
+    return observed.astimezone(LOCAL_TZ).strftime("%Y-%m-%d %H:%M:%S %Z")

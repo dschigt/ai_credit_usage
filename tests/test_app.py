@@ -1,5 +1,6 @@
 from dashboard import create_app
 from config.settings import Settings
+from execution import usage_service
 from execution.usage_service import dashboard_snapshot
 
 
@@ -23,7 +24,8 @@ def test_dashboard_requires_login():
     assert "/login" in response.headers["Location"]
 
 
-def test_snapshot_includes_freshness_and_percentages():
+def test_snapshot_includes_freshness_and_percentages(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage_service, "LIVE_SNAPSHOT_PATH", tmp_path / "missing.json")
     snapshot = dashboard_snapshot()
 
     assert snapshot["currentDateLabel"].startswith("Vandaag")
@@ -37,13 +39,51 @@ def test_snapshot_includes_freshness_and_percentages():
     assert snapshot["weeklyLimits"]["Claude"] == 700.0
 
 
-def test_snapshot_does_not_show_future_hours():
+def test_snapshot_does_not_show_future_hours(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage_service, "LIVE_SNAPSHOT_PATH", tmp_path / "missing.json")
     snapshot = dashboard_snapshot()
     current_hour = int(snapshot["currentDateLabel"].split("·")[1].split(":")[0])
 
     for row in snapshot["series"]["hourly"]:
         row_hour = int(row["label"].split(":")[0])
         assert row_hour <= current_hour
+
+
+def test_snapshot_uses_live_codex_file(tmp_path, monkeypatch):
+    live_file = tmp_path / "live_usage_snapshot.json"
+    live_file.write_text(
+        """
+        {
+          "schemaVersion": 1,
+          "providers": {
+            "Codex": {
+              "status": "live",
+              "observedAt": "2026-06-18T09:37:37.549Z",
+              "planType": "plus",
+              "primary": {
+                "usedPercent": 35.0,
+                "windowMinutes": 300,
+                "resetsAt": 1781791368
+              },
+              "secondary": {
+                "usedPercent": 5.0,
+                "windowMinutes": 10080,
+                "resetsAt": 1782378168
+              }
+            }
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(usage_service, "LIVE_SNAPSHOT_PATH", live_file)
+
+    snapshot = dashboard_snapshot()
+
+    assert snapshot["isLiveData"] is True
+    assert snapshot["dataMode"] == "Live local app data"
+    assert snapshot["rateLimits"]["Codex"]["primaryUsedPercent"] == 35.0
+    assert snapshot["rateLimits"]["Codex"]["secondaryUsedPercent"] == 5.0
 
 
 def _settings() -> Settings:
