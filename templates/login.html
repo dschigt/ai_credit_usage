@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Login | AI Credit Usage{% endblock %}
+{% block body %}
+<main class="login-shell">
+  <section class="login-panel" aria-label="Login">
+    <div>
+      <p class="eyebrow">Secure workspace</p>
+      <h1>AI Credit Usage</h1>
+      <p class="muted">Track Codex and Claude credit spend, remaining balances, and correction events.</p>
+    </div>
+    <form method="post" action="{{ url_for('auth.login_post') }}" class="login-form">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+      <label>
+        <span>Email</span>
+        <input name="email" type="email" autocomplete="username" required>
+      </label>
+      <label>
+        <span>Password</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="check-row">
+        <input name="remember" type="checkbox">
+        <span>Remember me</span>
+      </label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+</main>
+{% endblock %}
+

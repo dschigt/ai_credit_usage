@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | AI Credit Usage{% endblock %}
+{% block body %}
+<main class="app-shell">
+  <aside class="sidebar">
+    <div>
+      <p class="eyebrow">AI Credit Usage</p>
+      <h1>Spend cockpit</h1>
+    </div>
+    <nav aria-label="Dashboard sections">
+      <a href="#overview">Overview</a>
+      <a href="#usage">Usage</a>
+      <a href="#credits">Credits</a>
+    </nav>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button class="ghost-button" type="submit">Log out</button>
+    </form>
+  </aside>
+
+  <section class="content">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Today</p>
+        <h2>Codex and Claude credit overview</h2>
+      </div>
+      <div class="toolbar">
+        <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
+        <select aria-label="Language">
+          <option>English</option>
+          <option>Nederlands</option>
+          <option>Deutsch</option>
+        </select>
+      </div>
+    </header>
+
+    <section id="overview" class="metric-grid">
+      {% for provider, amount in snapshot.remainingCredits.items() %}
+      <article class="metric">
+        <span>{{ provider }}</span>
+        <strong>{{ "%.1f"|format(amount) }}</strong>
+        <small>remaining credits</small>
+      </article>
+      {% endfor %}
+      {% for provider, total in snapshot.totals.items() %}
+      <article class="metric">
+        <span>{{ provider }}</span>
+        <strong>{{ "%.1f"|format(total) }}</strong>
+        <small>used this week</small>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section id="usage" class="chart-grid">
+      <article class="chart-panel">
+        <div class="section-heading">
+          <h3>Hourly usage</h3>
+          <span>live-ready</span>
+        </div>
+        <div class="bar-chart" data-chart="hourly"></div>
+      </article>
+      <article class="chart-panel">
+        <div class="section-heading">
+          <h3>Daily usage</h3>
+          <span>trend</span>
+        </div>
+        <div class="bar-chart" data-chart="daily"></div>
+      </article>
+      <article class="chart-panel wide">
+        <div class="section-heading">
+          <h3>Weekly usage</h3>
+          <span>history</span>
+        </div>
+        <div class="bar-chart" data-chart="weekly"></div>
+      </article>
+    </section>
+
+    <section id="credits" class="event-panel">
+      <div class="section-heading">
+        <h3>Extra credits</h3>
+        <span>resets, refills, corrections</span>
+      </div>
+      <div class="event-list">
+        {% for event in snapshot.extraCredits %}
+        <article>
+          <strong>{{ event.provider }}</strong>
+          <span>{{ event.type }}</span>
+          <b>+{{ event.amount }}</b>
+          <time>{{ event.date }}</time>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </section>
+</main>
+<script id="dashboard-data" type="application/json">{{ snapshot|tojson }}</script>
+{% endblock %}
+
