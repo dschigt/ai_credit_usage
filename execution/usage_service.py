@@ -137,41 +137,21 @@ def _apply_live_snapshot(
     dashboard["providerStatus"] = provider_status
     dashboard["liveProviders"] = live_providers
     dashboard["extraCredits"] = []
+    dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
 
-    codex = providers.get("Codex") or {}
-    if codex.get("status") != "live":
-        dashboard["dataMode"] = "HAWK collector not connected"
-        dashboard["isLiveData"] = False
-        dashboard["lastUpdated"] = now.strftime("%Y-%m-%d %H:%M:%S %Z")
-        dashboard["dataFreshness"] = (
-            "Collector draait op HAWK, maar HAWK heeft nog geen verbonden "
-            "Codex/Claude provider-state. Geen voorbeeldverbruik wordt als echt getoond."
-        )
-        dashboard["rateLimits"] = {}
-        dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
-        return
-
-    primary = codex.get("primary") or {}
-    secondary = codex.get("secondary") or {}
-    primary_used = _number(primary.get("usedPercent"))
-    weekly_used = _number(secondary.get("usedPercent"))
-    if primary_used is None and weekly_used is None:
-        dashboard["dataMode"] = "HAWK collector not connected"
-        dashboard["isLiveData"] = False
-        dashboard["dataFreshness"] = "HAWK vond Codex provider-state, maar zonder bruikbare rate-limit percentages."
-        dashboard["rateLimits"] = {}
-        dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
-        return
-
-    dashboard["dataMode"] = "Live HAWK data"
-    dashboard["isLiveData"] = True
-    dashboard["lastUpdated"] = _format_observed_at(codex.get("observedAt"), now)
-    dashboard["dataFreshness"] = (
-        "Codex wordt op HAWK uit HAWK provider-state gelezen. "
-        "Claude live collector is nog niet aangesloten."
-    )
-    dashboard["rateLimits"] = {
-        "Codex": {
+    rate_limits: dict[str, Any] = {}
+    observed_values = []
+    for provider in dashboard["providers"]:
+        provider_data = providers.get(provider) or {}
+        if provider_data.get("status") != "live":
+            continue
+        primary = provider_data.get("primary") or {}
+        secondary = provider_data.get("secondary") or {}
+        primary_used = _number(primary.get("usedPercent"))
+        weekly_used = _number(secondary.get("usedPercent"))
+        if primary_used is None and weekly_used is None:
+            continue
+        rate_limits[provider] = {
             "primaryUsedPercent": primary_used,
             "primaryRemainingPercent": _remaining(primary_used),
             "primaryWindowMinutes": primary.get("windowMinutes"),
@@ -180,19 +160,46 @@ def _apply_live_snapshot(
             "secondaryRemainingPercent": _remaining(weekly_used),
             "secondaryWindowMinutes": secondary.get("windowMinutes"),
             "secondaryResetsAt": secondary.get("resetsAt"),
-            "planType": codex.get("planType"),
-            "observedAt": codex.get("observedAt"),
+            "planType": provider_data.get("planType"),
+            "observedAt": provider_data.get("observedAt"),
         }
-    }
-    dashboard["series"] = {"hourly": [], "daily": [], "weekly": []}
-    if weekly_used is not None:
-        dashboard["totals"]["Codex"] = weekly_used
-        dashboard["weeklyLimits"]["Codex"] = 100.0
-    if primary_used is not None:
-        dashboard["dailyLimits"]["Codex"] = 100.0
-    if weekly_used is not None:
-        dashboard["remainingPercent"]["Codex"] = max(0.0, 100.0 - weekly_used)
-        dashboard["remainingCredits"]["Codex"] = max(0.0, 100.0 - weekly_used)
+        if provider_data.get("observedAt"):
+            observed_values.append(str(provider_data.get("observedAt")))
+        if weekly_used is not None:
+            dashboard["totals"][provider] = weekly_used
+            dashboard["weeklyLimits"][provider] = 100.0
+            dashboard["remainingPercent"][provider] = max(0.0, 100.0 - weekly_used)
+            dashboard["remainingCredits"][provider] = max(0.0, 100.0 - weekly_used)
+        if primary_used is not None:
+            dashboard["dailyLimits"][provider] = 100.0
+
+    if not rate_limits:
+        dashboard["dataMode"] = "HAWK collector not connected"
+        dashboard["isLiveData"] = False
+        dashboard["lastUpdated"] = now.strftime("%Y-%m-%d %H:%M:%S %Z")
+        dashboard["dataFreshness"] = (
+            "Collector draait op HAWK, maar HAWK heeft nog geen verbonden "
+            "Codex/Claude provider-state. Geen voorbeeldverbruik wordt als echt getoond."
+        )
+        dashboard["rateLimits"] = {}
+        return
+
+    dashboard["dataMode"] = "Live HAWK data"
+    dashboard["isLiveData"] = True
+    dashboard["rateLimits"] = rate_limits
+    latest_observed = max(observed_values) if observed_values else None
+    dashboard["lastUpdated"] = _format_observed_at(latest_observed, now)
+    live_text = ", ".join(sorted(rate_limits))
+    missing_text = ", ".join(
+        provider for provider in dashboard["providers"] if provider not in rate_limits
+    )
+    if missing_text:
+        dashboard["dataFreshness"] = (
+            f"Live HAWK provider-state voor {live_text}. "
+            f"Nog niet verbonden: {missing_text}."
+        )
+    else:
+        dashboard["dataFreshness"] = f"Live HAWK provider-state voor {live_text}."
 
 def _number(value: object) -> float | None:
     if value is None:

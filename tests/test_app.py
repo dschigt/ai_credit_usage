@@ -111,6 +111,46 @@ def test_snapshot_uses_live_codex_file(tmp_path, monkeypatch):
     assert snapshot["rateLimits"]["Codex"]["secondaryUsedPercent"] == 5.0
 
 
+def test_snapshot_uses_live_claude_file(tmp_path, monkeypatch):
+    live_file = tmp_path / "live_usage_snapshot.json"
+    live_file.write_text(
+        """
+        {
+          "schemaVersion": 1,
+          "providers": {
+            "Codex": {"status": "missing"},
+            "Claude": {
+              "status": "live",
+              "observedAt": "2026-06-18T10:15:00+00:00",
+              "planType": "claude.ai",
+              "primary": {
+                "usedPercent": 64.0,
+                "windowMinutes": 300,
+                "resetsAt": 1781791368
+              },
+              "secondary": {
+                "usedPercent": 75.0,
+                "windowMinutes": 10080,
+                "resetsAt": 1782378168
+              }
+            }
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(usage_service, "LIVE_SNAPSHOT_PATH", live_file)
+
+    snapshot = dashboard_snapshot()
+
+    assert snapshot["isLiveData"] is True
+    assert snapshot["dataMode"] == "Live HAWK data"
+    assert snapshot["providerStatus"] == {"Codex": "missing", "Claude": "live"}
+    assert snapshot["rateLimits"]["Claude"]["primaryUsedPercent"] == 64.0
+    assert snapshot["rateLimits"]["Claude"]["secondaryUsedPercent"] == 75.0
+    assert snapshot["remainingPercent"]["Claude"] == 25.0
+
+
 def _settings() -> Settings:
     return Settings(
         secret_key="test",

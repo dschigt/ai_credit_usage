@@ -14,6 +14,7 @@ from typing import Any
 
 
 CODEX_DIR = Path.home() / ".codex"
+CLAUDE_STATUSLINE_PATH = Path("data/claude_statusline_snapshot.json")
 
 
 def main() -> None:
@@ -36,13 +37,15 @@ def main() -> None:
             "message": "No Codex rate_limits record found in ~/.codex.",
         }
 
-    # Claude Code exposes rate limits to statusline scripts, but this collector
-    # does not yet have a stable non-interactive statusline invocation.
-    snapshot["providers"]["Claude"] = {
-        "source": "claude_statusline_pending",
-        "status": "missing",
-        "message": "Claude live rate limit collector is not connected yet.",
-    }
+    claude = latest_claude_rate_limits()
+    if claude:
+        snapshot["providers"]["Claude"] = claude
+    else:
+        snapshot["providers"]["Claude"] = {
+            "source": "claude_statusline",
+            "status": "missing",
+            "message": "No Claude rate_limits captured yet. Log in and run Claude Code on HAWK once.",
+        }
 
     text = json.dumps(snapshot, indent=2, sort_keys=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -90,6 +93,40 @@ def latest_codex_rate_limits() -> dict[str, Any] | None:
             "usedPercent": secondary.get("used_percent"),
             "windowMinutes": secondary.get("window_minutes"),
             "resetsAt": secondary.get("resets_at"),
+        },
+    }
+
+
+def latest_claude_rate_limits() -> dict[str, Any] | None:
+    try:
+        data = json.loads(CLAUDE_STATUSLINE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict) or data.get("status") != "live":
+        return None
+
+    rate_limits = data.get("rateLimits") if isinstance(data.get("rateLimits"), dict) else {}
+    five_hour = rate_limits.get("fiveHour") if isinstance(rate_limits.get("fiveHour"), dict) else {}
+    seven_day = rate_limits.get("sevenDay") if isinstance(rate_limits.get("sevenDay"), dict) else {}
+    if five_hour.get("usedPercent") is None and seven_day.get("usedPercent") is None:
+        return None
+
+    return {
+        "source": "claude_statusline",
+        "status": "live",
+        "observedAt": data.get("observedAt"),
+        "planType": "claude.ai",
+        "model": data.get("model"),
+        "version": data.get("version"),
+        "primary": {
+            "usedPercent": five_hour.get("usedPercent"),
+            "windowMinutes": 300,
+            "resetsAt": five_hour.get("resetsAt"),
+        },
+        "secondary": {
+            "usedPercent": seven_day.get("usedPercent"),
+            "windowMinutes": 10080,
+            "resetsAt": seven_day.get("resetsAt"),
         },
     }
 
