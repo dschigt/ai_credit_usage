@@ -119,7 +119,7 @@ def restart_service() -> None:
     run(["systemctl", "enable", SERVICE_NAME])
     run(["systemctl", "stop", SERVICE_NAME], check=False)
     # Stop the old manual preview gunicorn if it is still holding port 5009.
-    run(["pkill", "-f", "ai_credit_usage/.venv/bin/gunicorn"], check=False)
+    run(["pkill", "-f", "ai_credit_usage/.venv/bin/python .venv/bin/gunicorn"], check=False)
     run(["systemctl", "start", SERVICE_NAME])
     run(["systemctl", "--no-pager", "--full", "status", SERVICE_NAME], check=False)
 
