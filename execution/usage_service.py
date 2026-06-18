@@ -39,6 +39,7 @@ def dashboard_snapshot() -> dict[str, object]:
         {"label": "W25", "Codex": 86.4, "Claude": 77.6},
     ]
     daily_limits = {"Codex": 125.0, "Claude": 100.0}
+    weekly_limits = _weekly_limits(daily_limits)
     remaining = {"Codex": 428.5, "Claude": 312.0}
     totals = {
         "Codex": float(_sum_series(daily, "Codex")),
@@ -54,6 +55,7 @@ def dashboard_snapshot() -> dict[str, object]:
         "remainingCredits": remaining,
         "remainingPercent": _remaining_percentages(remaining, totals),
         "dailyLimits": daily_limits,
+        "weeklyLimits": weekly_limits,
         "extraCredits": [
             {"provider": "Codex", "amount": 120, "type": "reset", "date": "2026-06-17"},
             {"provider": "Claude", "amount": 50, "type": "manual correction", "date": "2026-06-18"},
@@ -90,3 +92,10 @@ def _remaining_percentages(
             continue
         percentages[provider] = float((Decimal(str(amount)) / total_available) * 100)
     return percentages
+
+
+def _weekly_limits(daily_limits: dict[str, float]) -> dict[str, float]:
+    return {
+        provider: float(Decimal(str(limit)) * Decimal("7"))
+        for provider, limit in daily_limits.items()
+    }

@@ -310,6 +310,12 @@ select {
   font-size: 0.86rem;
 }
 
+.metric-footer em {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
 .percent-track {
   height: 8px;
   overflow: hidden;

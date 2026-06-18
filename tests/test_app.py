@@ -32,6 +32,8 @@ def test_snapshot_includes_freshness_and_percentages():
     assert snapshot["remainingPercent"]["Claude"] > 0
     assert snapshot["dailyLimits"]["Codex"] == 125.0
     assert snapshot["dailyLimits"]["Claude"] == 100.0
+    assert snapshot["weeklyLimits"]["Codex"] == 875.0
+    assert snapshot["weeklyLimits"]["Claude"] == 700.0
 
 
 def test_snapshot_does_not_show_future_hours():

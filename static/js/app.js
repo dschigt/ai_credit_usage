@@ -76,7 +76,12 @@ function renderMetrics(snapshot) {
     <article class="metric">
       <span>${provider}</span>
       <strong>${Number(total).toFixed(1)}</strong>
-      <small>used this week · daily limit ${formatNumber(snapshot.dailyLimits[provider])}</small>
+      <small>used this week</small>
+      <div class="metric-footer">
+        <b>${weeklyUsagePercent(snapshot, provider, total).toFixed(1)}% of weekly ceiling</b>
+        <div class="percent-track"><i style="width:${Math.min(100, weeklyUsagePercent(snapshot, provider, total))}%"></i></div>
+        <em>${formatNumber(total)} / ${formatNumber(snapshot.weeklyLimits[provider])} credits max · ${formatNumber(snapshot.dailyLimits[provider])}/day</em>
+      </div>
     </article>
   `);
   metrics.innerHTML = [...remainingCards, ...usageCards].join("");
@@ -147,6 +152,14 @@ function dailyLimitSummary(snapshot) {
 
 function formatNumber(value) {
   return Number(value || 0).toFixed(1);
+}
+
+function weeklyUsagePercent(snapshot, provider, total) {
+  const limit = Number(snapshot.weeklyLimits[provider] || 0);
+  if (limit <= 0) {
+    return 0;
+  }
+  return (Number(total || 0) / limit) * 100;
 }
 
 async function refreshDashboard() {
