@@ -4,12 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101820">
+    <meta name="application-name" content="AI Credit Usage">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Credits">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>{% block title %}AI Credit Usage{% endblock %}</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20260618i">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20260618j">
   </head>
   <body>
     {% block body %}{% endblock %}
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20260618i" defer></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20260618j" defer></script>
   </body>
 </html>

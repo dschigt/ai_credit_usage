@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, current_app, jsonify, render_template, send_from_directory
 
 from dashboard.security import login_required
 from execution.usage_service import dashboard_snapshot
@@ -27,3 +27,11 @@ def index() -> str:
 def api_dashboard() -> object:
     return jsonify(dashboard_snapshot())
 
+
+
+@dashboard_bp.get("/service-worker.js")
+def service_worker() -> object:
+    response = send_from_directory(current_app.static_folder, "service-worker.js")
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response

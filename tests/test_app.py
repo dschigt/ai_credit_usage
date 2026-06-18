@@ -14,6 +14,17 @@ def test_health_endpoint():
     assert response.json["status"] == "ok"
 
 
+def test_service_worker_is_root_scoped():
+    app = create_app(_settings())
+    client = app.test_client()
+
+    response = client.get("/service-worker.js")
+
+    assert response.status_code == 200
+    assert response.headers["Service-Worker-Allowed"] == "/"
+    assert b"ai-credit-usage" in response.data
+
+
 def test_dashboard_requires_login():
     app = create_app(_settings())
     client = app.test_client()
