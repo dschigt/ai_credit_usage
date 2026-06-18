@@ -11,12 +11,15 @@ from dotenv import load_dotenv
 
 PROJECT_NAME = "ai_credit_usage"
 ENV_FILE = Path(f"/etc/{PROJECT_NAME}.env")
+LOCAL_ENV_FILE = Path(".env")
 
 
 def load_environment() -> None:
     """Load production environment variables when the file exists."""
     if ENV_FILE.exists():
         load_dotenv(ENV_FILE)
+    if LOCAL_ENV_FILE.exists():
+        load_dotenv(LOCAL_ENV_FILE, override=False)
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,7 @@ class Settings:
     session_cookie_secure: bool
     remember_cookie_secure: bool
     demo_mode: bool
+    permanent_session_lifetime_days: int
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -46,6 +50,7 @@ class Settings:
             session_cookie_secure=_as_bool(os.getenv("SESSION_COOKIE_SECURE"), True),
             remember_cookie_secure=_as_bool(os.getenv("REMEMBER_COOKIE_SECURE"), True),
             demo_mode=_as_bool(os.getenv("DEMO_MODE"), False),
+            permanent_session_lifetime_days=int(os.getenv("PERMANENT_SESSION_LIFETIME_DAYS", "3650")),
         )
 
 

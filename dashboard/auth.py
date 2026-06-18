@@ -27,8 +27,6 @@ def login_post() -> object:
     validate_csrf()
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
-    remember = request.form.get("remember") == "on"
-
     settings = current_app.config["APP_SETTINGS"]
     configured_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
     configured_hash = os.getenv("ADMIN_PASSWORD_HASH", "")
@@ -40,7 +38,7 @@ def login_post() -> object:
         return render_template("login.html", error="Invalid credentials"), 401
 
     session.clear()
-    session.permanent = remember
+    session.permanent = True
     session["user_email"] = email
     session["tenant_slug"] = "personal"
     return redirect(url_for("dashboard.index"))

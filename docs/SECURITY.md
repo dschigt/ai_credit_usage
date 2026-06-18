@@ -29,7 +29,27 @@ ADMIN_PASSWORD_HASH=
 SESSION_COOKIE_SECURE=true
 REMEMBER_COOKIE_SECURE=true
 DEMO_MODE=false
+PERMANENT_SESSION_LIFETIME_DAYS=3650
 ```
 
 `DEMO_MODE=true` is only acceptable for temporary previews.
 
+
+## Creating Your Own Login
+
+Generate environment lines on HAWK:
+
+```bash
+cd /media/extHDD/python/ai_credit_usage
+.venv/bin/python scripts/create_admin_hash.py
+```
+
+Put the generated `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEMO_MODE=false`, and
+`PERMANENT_SESSION_LIFETIME_DAYS=3650` lines in `/etc/ai_credit_usage.env` for
+systemd production, or in the project `.env` for the current preview deployment.
+Restart Gunicorn after changing credentials.
+
+Persistent sessions are permanent Flask sessions. The default lifetime is 3650
+days, so the app does not intentionally force a 30-day login cycle. Browsers may
+still clear cookies when the user removes website data, switches browser profile,
+or uses private browsing.

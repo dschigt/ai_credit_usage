@@ -535,6 +535,23 @@ select {
   color: var(--muted);
 }
 
+.app-footer {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 8px 14px 16px;
+}
+
+.app-shell + .app-footer {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.login-shell + .app-footer {
+  margin-top: -48px;
+  position: relative;
+}
+
 @media (max-width: 900px) {
   .app-shell,
   .login-panel {

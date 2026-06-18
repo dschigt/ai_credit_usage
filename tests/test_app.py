@@ -39,6 +39,22 @@ def test_pwa_icons_are_served():
         assert response.status_code == 200
 
 
+def test_login_session_is_long_lived():
+    app = create_app(_settings())
+    client = app.test_client()
+
+    response = client.get("/login")
+    token = response.text.split('name="_csrf_token" value="')[1].split('"')[0]
+    response = client.post(
+        "/login",
+        data={"email": "demo@example.com", "password": "demo", "_csrf_token": token},
+    )
+
+    assert response.status_code == 302
+    cookie = response.headers.get("Set-Cookie", "")
+    assert "Expires=" in cookie
+
+
 def test_dashboard_requires_login():
     app = create_app(_settings())
     client = app.test_client()
@@ -187,4 +203,5 @@ def _settings() -> Settings:
         session_cookie_secure=False,
         remember_cookie_secure=False,
         demo_mode=True,
+        permanent_session_lifetime_days=3650,
     )

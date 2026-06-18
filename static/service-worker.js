@@ -1,8 +1,8 @@
-const CACHE_NAME = "ai-credit-usage-v6";
+const CACHE_NAME = "ai-credit-usage-v7";
 const APP_SHELL = [
   "/login",
-  "/static/css/app.css?v=20260618k",
-  "/static/js/app.js?v=20260618k",
+  "/static/css/app.css?v=20260618m",
+  "/static/js/app.js?v=20260618m",
   "/static/manifest.webmanifest",
   "/static/offline.html",
   "/static/icons/favicon.ico",

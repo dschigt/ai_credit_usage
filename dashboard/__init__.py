@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from flask import Flask
 
 from config.settings import Settings
@@ -17,6 +19,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         template_folder="../templates",
         static_folder="../static",
     )
+    app.permanent_session_lifetime = timedelta(days=app_settings.permanent_session_lifetime_days)
     app.config.update(
         SECRET_KEY=app_settings.secret_key,
         SESSION_COOKIE_HTTPONLY=True,
